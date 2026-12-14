@@ -108,6 +108,46 @@ func TestMatchesPinnedPHPFactory(t *testing.T) {
 	}
 }
 
+type dirStaticSet struct {
+	name, prefix string
+	entries      [][2]string
+}
+
+func (d dirStaticSet) IconSetMeta() (int, string, string, string, string, string) {
+	return 1, d.name, d.prefix, d.name, "MIT", ""
+}
+
+func (d dirStaticSet) IconSetEntries() [][2]string { return d.entries }
+
+func loadDirStaticSet(t *testing.T, name, prefix, dir string) *icons.IconSet {
+	t.Helper()
+	var entries [][2]string
+	err := filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(p, ".svg") {
+			return err
+		}
+		rel, err := filepath.Rel(dir, p)
+		if err != nil {
+			return err
+		}
+		key := strings.TrimSuffix(filepath.ToSlash(rel), ".svg")
+		raw, err := os.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		entries = append(entries, [2]string{key, string(raw)})
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	set, err := icons.FromPackage(dirStaticSet{name: name, prefix: prefix, entries: entries})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return set
+}
+
 func TestPackagedSetsMatchPHPDigests(t *testing.T) {
 	root := os.Getenv("GOBLADE_SETS_DIR")
 	if root == "" {
@@ -119,13 +159,14 @@ func TestPackagedSetsMatchPHPDigests(t *testing.T) {
 	builder := icons.NewBuilder()
 	for _, set := range []struct{ name, prefix string }{{"heroicons", "heroicon"}, {"lucide", "lucide"}} {
 		paths := []string{
+			filepath.Join(root, set.name, "svg"),
 			filepath.Join(root, "sets", set.name, "svg"),
 			filepath.Join(root, "crates", "oxblade-"+set.name, "svg"),
 		}
 		found := false
 		for _, path := range paths {
 			if stat, err := os.Stat(path); err == nil && stat.IsDir() {
-				builder.Set(icons.FromFS(set.name, set.prefix, os.DirFS(path)))
+				builder.Set(loadDirStaticSet(t, set.name, set.prefix, path))
 				found = true
 				break
 			}

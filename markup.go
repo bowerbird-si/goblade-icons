@@ -6,13 +6,114 @@ func trimPHP(text string) string { return strings.Trim(text, " \t\n\r\x00\x0b") 
 
 func cleanSVG(text string) string {
 	text = trimPHP(text)
-	if xml, ok := strings.CutPrefix(text, "<?xml"); ok {
-		decl, rest, found := strings.Cut(xml, "?>")
-		if found && decl != "" && !strings.Contains(decl, "\n") {
-			return trimPHP(rest)
-		}
+	if rest, ok := stripXMLDeclaration(text); ok {
+		return trimPHP(rest)
 	}
 	return text
+}
+
+// stripXMLDeclaration strips a valid single-line XML declaration (XML 1.0/1.1)
+// such as <?xml version="1.0" encoding="UTF-8"?>. Malformed declarations and
+// other processing instructions (such as <?xml-stylesheet ...?>) are left in
+// place so svgOpenings rejects them with ErrInvalidSVG.
+func stripXMLDeclaration(text string) (string, bool) {
+	if !strings.HasPrefix(text, "<?xml") {
+		return "", false
+	}
+	decl, rest, found := strings.Cut(text[5:], "?>")
+	if !found || strings.ContainsAny(decl, "\n\r") {
+		return "", false
+	}
+	i := skipDeclSpace(decl, 0)
+	if i == 0 {
+		return "", false
+	}
+	// Required version pseudo-attribute: version="1.[0-9]+"
+	var val string
+	var ok bool
+	i, val, ok = parseXMLDeclAttr(decl, i, "version")
+	if !ok || !validXMLVersion(val) {
+		return "", false
+	}
+	// Optional encoding pseudo-attribute.
+	if next := skipDeclSpace(decl, i); next > i && strings.HasPrefix(decl[next:], "encoding") {
+		i, val, ok = parseXMLDeclAttr(decl, next, "encoding")
+		if !ok || !validXMLEncoding(val) {
+			return "", false
+		}
+	}
+	// Optional standalone pseudo-attribute.
+	if next := skipDeclSpace(decl, i); next > i && strings.HasPrefix(decl[next:], "standalone") {
+		i, val, ok = parseXMLDeclAttr(decl, next, "standalone")
+		if !ok || (val != "yes" && val != "no") {
+			return "", false
+		}
+	}
+	i = skipDeclSpace(decl, i)
+	if i != len(decl) {
+		return "", false
+	}
+	return rest, true
+}
+
+func skipDeclSpace(s string, i int) int {
+	for i < len(s) && (s[i] == ' ' || s[i] == '\t') {
+		i++
+	}
+	return i
+}
+
+func parseXMLDeclAttr(s string, i int, name string) (int, string, bool) {
+	if !strings.HasPrefix(s[i:], name) {
+		return 0, "", false
+	}
+	i = skipDeclSpace(s, i+len(name))
+	if i >= len(s) || s[i] != '=' {
+		return 0, "", false
+	}
+	i = skipDeclSpace(s, i+1)
+	if i >= len(s) || (s[i] != '"' && s[i] != '\'') {
+		return 0, "", false
+	}
+	quote := s[i]
+	i++
+	start := i
+	for i < len(s) && s[i] != quote {
+		i++
+	}
+	if i >= len(s) {
+		return 0, "", false
+	}
+	return i + 1, s[start:i], true
+}
+
+func validXMLVersion(v string) bool {
+	if !strings.HasPrefix(v, "1.") || len(v) < 3 {
+		return false
+	}
+	for i := 2; i < len(v); i++ {
+		if v[i] < '0' || v[i] > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+func validXMLEncoding(v string) bool {
+	if len(v) == 0 {
+		return false
+	}
+	c0 := v[0]
+	if !((c0 >= 'A' && c0 <= 'Z') || (c0 >= 'a' && c0 <= 'z')) {
+		return false
+	}
+	for i := 1; i < len(v); i++ {
+		c := v[i]
+		if !((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-') {
+			return false
+		}
+	}
+	return true
 }
 
 type svgOpening struct {

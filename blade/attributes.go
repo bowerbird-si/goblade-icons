@@ -99,8 +99,21 @@ func entriesFrom(arg any, index int, dc *goblade.DirectiveContext) ([]goblade.Or
 		}
 		return entries, nil
 	}
+	if v.Kind() == reflect.Slice || v.Kind() == reflect.Array {
+		if v.Kind() == reflect.Slice && v.Type().Elem().Kind() == reflect.Uint8 {
+			return nil, fmt.Errorf("%w: svg expects an attribute map or list (%T)", goblade.ErrRender, arg)
+		}
+		if v.Len() > maxEntries {
+			return nil, tooManyAttributes()
+		}
+		entries := make([]goblade.OrderedEntry, v.Len())
+		for i := range entries {
+			entries[i] = goblade.OrderedEntry{Key: i, Value: v.Index(i).Interface()}
+		}
+		return entries, nil
+	}
 	if v.Kind() != reflect.Map || v.IsNil() {
-		return nil, fmt.Errorf("%w: svg expects an attribute map (%T)", goblade.ErrRender, arg)
+		return nil, fmt.Errorf("%w: svg expects an attribute map or list (%T)", goblade.ErrRender, arg)
 	}
 	if v.Len() > maxEntries {
 		return nil, tooManyAttributes()

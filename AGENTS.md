@@ -40,7 +40,7 @@ matching one before you start:
 
 | Path | What |
 | --- | --- |
-| `*.go` | The package `gobladeicons` |
+| `*.go` | The package `icons` (`github.com/bowerbird-si/goblade-icons`) |
 | `docs/` | User documentation, published on oss.bowerbird.si |
 | `design/` | Specs, decisions, threat model |
 | `testdata/conformance/` | The shared PHP fixtures, copied from their owner |

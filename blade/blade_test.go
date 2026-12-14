@@ -1,6 +1,7 @@
 package blade_test
 
 import (
+	"fmt"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -150,5 +151,43 @@ func TestComponentOptions(t *testing.T) {
 	checkHTML(t, env, "<x-demo-dot />", nil, `<svg class="global set"><path/></svg>`)
 	if _, err := env.RenderString(`<x-icon name="demo-dot" />`, nil); err == nil {
 		t.Fatal("generic component was installed")
+	}
+}
+
+func TestPositionalBareFlagsAndNamedStringTypes(t *testing.T) {
+	type iconName string
+	type iconClass string
+	env := demo(t)
+	for _, src := range []string{
+		`{{ svg('demo-dot', ['x-cloak', 'x-data']) }}`,
+		`@svg('demo-dot', ['x-cloak', 'x-data'])`,
+	} {
+		checkHTML(t, env, src, nil, `<svg x-cloak x-data class="global set"><path/></svg>`)
+	}
+	for _, src := range []string{
+		`{{ svg('demo-dot', 'extra', ['x-cloak', 'x-data']) }}`,
+		`@svg('demo-dot', 'extra', ['x-cloak', 'x-data'])`,
+	} {
+		checkHTML(t, env, src, nil, `<svg x-cloak x-data class="global set extra"><path/></svg>`)
+	}
+	data := map[string]any{"name": iconName("demo-dot"), "cls": iconClass("named"), "flags": []string{"x-cloak"}}
+	checkHTML(t, env, `{{ svg(name, cls, flags) }}|@svg(name, cls, flags)|<x-icon :name="name" :class="cls" />`, data,
+		`<svg x-cloak class="global set named"><path/></svg>|<svg x-cloak class="global set named"><path/></svg>|<svg class="global set named"><path/></svg>`)
+}
+
+func TestComponentAttributeLimit(t *testing.T) {
+	env := demo(t)
+	attrs := make(goblade.Attributes, 257)
+	for i := range attrs {
+		attrs[i] = goblade.Attribute{Name: fmt.Sprintf("a%d", i), Value: "x"}
+	}
+	bag, err := goblade.NewAttributeBag(attrs...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, src := range []string{`<x-demo-dot {{ bag }} />`, `<x-icon name="demo-dot" {{ bag }} />`} {
+		if _, err := env.RenderString(src, map[string]any{"bag": bag}); err == nil {
+			t.Fatalf("accepted 257 component attributes in %s", src)
+		}
 	}
 }

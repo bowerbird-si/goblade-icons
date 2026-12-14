@@ -80,7 +80,7 @@ The [guide](docs/index.md) covers defaults, icon sources, templates, Laravel set
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-25 tests · 14 PHP fixtures · 2 fuzz targets (counted by `kit readme`)
+34 tests · 14 PHP fixtures · 2 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->

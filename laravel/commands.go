@@ -14,13 +14,19 @@ type listCommand struct{ registry *icons.Icons }
 func (listCommand) Name() string        { return "icons:list" }
 func (listCommand) Description() string { return "List registered static icon names" }
 func (cmd listCommand) Run(_ context.Context, c *console.Console) error {
+	seen := make(map[string]bool)
 	for _, set := range cmd.registry.Sets() {
 		prefix := set.Prefix()
 		if prefix != "" {
 			prefix += "-"
 		}
 		for _, name := range set.Keys() {
-			c.Line(prefix + strings.ReplaceAll(name, "/", "."))
+			full := prefix + strings.ReplaceAll(name, "/", ".")
+			if seen[full] || !cmd.registry.Has(full) {
+				continue
+			}
+			seen[full] = true
+			c.Line(full)
 		}
 	}
 	return nil

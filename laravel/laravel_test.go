@@ -110,7 +110,7 @@ func TestIconCommands(t *testing.T) {
 		icons.FromStatic("demo", "demo", []icons.Entry{{Name: "flags/be", SVG: "<svg/>"}, {Name: "dot", SVG: "<svg/>"}}).Notice(notice),
 		icons.FromStatic("default", "", []icons.Entry{{Name: "local", SVG: "<svg/>"}}).Notice(notice),
 	}
-	app := openApp(t, iconLaravel.Package(sets))
+	app := openApp(t, iconLaravel.Package(sets, iconLaravel.Config{HasFallback: true}))
 	invoke := func(args ...string) (string, error) {
 		t.Helper()
 		var out bytes.Buffer
@@ -130,5 +130,38 @@ func TestIconCommands(t *testing.T) {
 	var exit *console.ExitError
 	if !errors.As(err, &exit) || exit.Code != 1 || got != "Icon \"missing\" not found\nIcon \"demo-absent\" not found\n" {
 		t.Fatalf("check: %q, %v", got, err)
+	}
+}
+
+func TestListCommandOnlyEmitsCheckableNames(t *testing.T) {
+	sets := []*icons.IconSet{
+		icons.FromStatic("brand", "brand", []icons.Entry{
+			{Name: "line-dot", SVG: "<svg/>"},
+			{Name: "ok", SVG: "<svg/>"},
+		}),
+		icons.FromStatic("brand-line", "brand-line", []icons.Entry{
+			{Name: "star", SVG: "<svg/>"},
+		}),
+		icons.FromStatic("plain", "", []icons.Entry{
+			{Name: "unreachable", SVG: "<svg/>"},
+		}),
+	}
+	app := openApp(t, iconLaravel.Package(sets, iconLaravel.Config{HasFallback: true}))
+	invoke := func(args ...string) (string, error) {
+		t.Helper()
+		var out bytes.Buffer
+		err := app.Call(context.Background(), console.New(nil, &out, &out), args...)
+		return out.String(), err
+	}
+	listed, err := invoke("icons:list")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if listed != "brand-ok\nbrand-line-star\n" {
+		t.Fatalf("listed = %q, want brand-ok + brand-line-star only", listed)
+	}
+	args := append([]string{"icons:check"}, strings.Fields(listed)...)
+	if out, err := invoke(args...); err != nil || out != "" {
+		t.Fatalf("icons:check rejected listed names %v: %q (%v)", args[1:], out, err)
 	}
 }

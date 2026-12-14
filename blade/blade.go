@@ -3,6 +3,7 @@ package blade
 
 import (
 	"fmt"
+	"reflect"
 
 	"github.com/bowerbird-si/goblade"
 	icons "github.com/bowerbird-si/goblade-icons"
@@ -136,9 +137,13 @@ func (c *iconComponent) IconHTML() (goblade.HTML, error) {
 }
 
 func componentArguments(bag goblade.AttributeBag) (string, icons.Attributes, error) {
+	all := bag.All()
+	if len(all) > maxEntries {
+		return "", icons.Attributes{}, tooManyAttributes()
+	}
 	var attrs icons.Attributes
 	var class string
-	for _, entry := range bag.All() {
+	for _, entry := range all {
 		value, err := scalar(entry.Name, entry.Value)
 		if err != nil {
 			return "", icons.Attributes{}, err
@@ -163,6 +168,9 @@ func text(value any) (string, bool) {
 	case goblade.EscapableAttribute:
 		return v.Text, true
 	default:
+		if rv := reflect.ValueOf(value); rv.IsValid() && rv.Kind() == reflect.String {
+			return rv.String(), true
+		}
 		return "", false
 	}
 }

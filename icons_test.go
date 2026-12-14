@@ -190,7 +190,7 @@ func (p packagedSet) IconSetMeta() (int, string, string, string, string, string)
 }
 
 func (packagedSet) IconSetEntries() [][2]string {
-	return [][2]string{{"z", "<svg/>"}, {"a/b", "<svg/>"}}
+	return [][2]string{{"z", `<svg><circle/></svg>`}, {"a/b", `<svg><rect/></svg>`}}
 }
 
 func TestEnumeratesRegisteredSets(t *testing.T) {
@@ -201,6 +201,12 @@ func TestEnumeratesRegisteredSets(t *testing.T) {
 	}).Notice(notice)))
 	if set.Provenance() != "project v1" || !reflect.DeepEqual(reg.Names("pkg"), []string{"a/b", "z"}) || len(reg.Names("d")) != 0 {
 		t.Fatal("incorrect catalogue")
+	}
+	if got := mustSVG(t)(reg.Icon("pkg-a.b")).ToHTML(); got != `<svg><rect/></svg>` {
+		t.Fatalf("pkg-a.b rendered %q", got)
+	}
+	if got := mustSVG(t)(reg.Icon("pkg-z")).ToHTML(); got != `<svg><circle/></svg>` {
+		t.Fatalf("pkg-z rendered %q", got)
 	}
 	if sets := reg.Sets(); len(sets) != 2 || sets[0].Name() != "package" || sets[1].Prefix() != "d" {
 		t.Fatal("registration order changed")
@@ -215,6 +221,80 @@ func TestEnumeratesRegisteredSets(t *testing.T) {
 		if _, err := icons.FromPackage(set); !errors.Is(err, icons.ErrInvalidName) {
 			t.Fatalf("nil package returned %v", err)
 		}
+	}
+}
+
+func TestXMLDeclarationValidation(t *testing.T) {
+	valid := []string{
+		`<?xml version="1.0"?><svg/>`,
+		`<?xml version='1.0' encoding='UTF-8' standalone='no'?><svg/>`,
+		`<?xml version="1.1" encoding="UTF-8" ?><svg/>`,
+	}
+	for _, src := range valid {
+		if got := mustSVG(t)(shapes(t, src).Icon("shape-dot")).ToHTML(); got != "<svg/>" {
+			t.Fatalf("valid decl %q produced %q", src, got)
+		}
+	}
+	invalid := []string{
+		`<?xml version='1.0?><svg/>`,
+		`<?xml invalid?><svg/>`,
+		`<?xml-stylesheet href='icons.css'?><svg/>`,
+		"<?xml version=\"1.0\"\n?><svg/>",
+		`<?xml version="2.0"?><svg/>`,
+		`<?xml version="1.0" standalone="maybe"?><svg/>`,
+	}
+	for _, src := range invalid {
+		if _, err := shapes(t, src).Icon("shape-dot"); !errors.Is(err, icons.ErrInvalidSVG) {
+			t.Fatalf("accepted malformed declaration %q (err=%v)", src, err)
+		}
+	}
+}
+
+func TestBuildValidatesFallbackSVG(t *testing.T) {
+	setBad := icons.FromStatic("demo", "demo", []icons.Entry{
+		{Name: "bad", SVG: "<not-svg/>"},
+	}).Fallback("bad")
+	if _, err := icons.NewBuilder().Set(setBad).Build(); !errors.Is(err, icons.ErrInvalidSVG) {
+		t.Fatalf("set fallback invalid SVG returned %v", err)
+	}
+	globalBad := icons.FromStatic("demo", "demo", []icons.Entry{
+		{Name: "bad", SVG: "<script/>"},
+	})
+	if _, err := icons.NewBuilder().Set(globalBad).Fallback("demo-bad").Build(); !errors.Is(err, icons.ErrInvalidSVG) {
+		t.Fatalf("global fallback invalid SVG returned %v", err)
+	}
+}
+
+func TestEmptyPrefixAndLeadingHyphenNames(t *testing.T) {
+	reg := mustBuild(t, icons.NewBuilder().Set(
+		icons.FromStatic("default", "", []icons.Entry{
+			{Name: "dot", SVG: `<svg id="dot"/>`},
+			{Name: "-dot", SVG: `<svg id="-dot"/>`},
+		}),
+	))
+	if got := mustSVG(t)(reg.Icon("-dot")).Name(); got != "-dot" {
+		t.Fatalf("got name %q, want -dot", got)
+	}
+	if !reg.Has("-dot") {
+		t.Fatal("Has(-dot) returned false")
+	}
+	onlyHyphen := mustBuild(t, icons.NewBuilder().Set(
+		icons.FromStatic("default", "", []icons.Entry{{Name: "-dot", SVG: `<svg id="-dot"/>`}}),
+	))
+	if !onlyHyphen.Has("-dot") {
+		t.Fatal("Has(-dot) returned false when only -dot registered")
+	}
+}
+
+func TestLongHyphenatedLookupIsLinear(t *testing.T) {
+	b := icons.NewBuilder()
+	for i := range 9 {
+		p := string(rune('a' + i))
+		b.Set(icons.FromStatic("s"+p, "p"+p, []icons.Entry{{Name: "dot", SVG: "<svg/>"}}))
+	}
+	reg := mustBuild(t, b)
+	if reg.Has(strings.Repeat("-", 32768)) {
+		t.Fatal("unexpected match")
 	}
 }
 

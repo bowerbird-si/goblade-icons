@@ -201,7 +201,9 @@ func (b *Builder) Fallback(name string) *Builder {
 	return b
 }
 
-// Build validates set identities and exact fallback targets, then snapshots the configuration.
+// Build validates set identities and exact fallback targets (including their
+// SVG markup), then snapshots the configuration. Equivalent to configuring
+// Blade Icons' Factory.
 func (b *Builder) Build() (*Icons, error) {
 	r := &Icons{class: b.class, attrs: b.attrs, fallback: b.fallback, byPrefix: make(map[string]*IconSet)}
 	byName := make(map[string]bool)
@@ -222,34 +224,56 @@ func (b *Builder) Build() (*Icons, error) {
 			if err := validateLookup(set.fallback); err != nil {
 				return nil, fmt.Errorf("%w: set %q: %w", ErrUnknownFallback, set.name, err)
 			}
-			if _, ok := set.get(set.fallback); !ok {
+			contents, ok := set.get(set.fallback)
+			if !ok {
 				return nil, fmt.Errorf("%w: %q in set %q", ErrUnknownFallback, set.fallback, set.name)
+			}
+			if len(svgOpenings(cleanSVG(contents))) == 0 {
+				return nil, fmt.Errorf("%w: fallback %q in set %q", ErrInvalidSVG, set.fallback, set.name)
 			}
 		}
 		snapshot := *set
 		byName[set.name] = true
 		r.sets = append(r.sets, &snapshot)
 		r.byPrefix[set.prefix] = &snapshot
+		if len(set.prefix) > r.maxPrefixLen {
+			r.maxPrefixLen = len(set.prefix)
+		}
 		if set.name == "default" {
 			r.defaultSet = &snapshot
 		}
 	}
-	if r.fallback != "" && !r.Has(r.fallback) {
-		return nil, fmt.Errorf("%w: %q", ErrUnknownFallback, r.fallback)
+	if r.fallback != "" {
+		if err := validateLookup(r.fallback); err != nil {
+			return nil, fmt.Errorf("%w: %q", ErrUnknownFallback, r.fallback)
+		}
+		set, icon := r.resolve(r.fallback)
+		if set == nil || validateLookup(icon) != nil {
+			return nil, fmt.Errorf("%w: %q", ErrUnknownFallback, r.fallback)
+		}
+		contents, ok := set.get(icon)
+		if !ok {
+			return nil, fmt.Errorf("%w: %q", ErrUnknownFallback, r.fallback)
+		}
+		if len(svgOpenings(cleanSVG(contents))) == 0 {
+			return nil, fmt.Errorf("%w: fallback %q", ErrInvalidSVG, r.fallback)
+		}
 	}
 	return r, nil
 }
 
-// Icons is a configured renderer, like Blade Icons' Factory.
+// Icons is a configured renderer, equivalent to Blade Icons' Factory.
 type Icons struct {
 	sets            []*IconSet
 	byPrefix        map[string]*IconSet
+	maxPrefixLen    int
 	defaultSet      *IconSet
 	class, fallback string
 	attrs           Attributes
 }
 
-// SVG resolves and prepares an icon with per-call class and attributes.
+// SVG resolves and prepares an icon with per-call class and attributes,
+// equivalent to PHP's Factory::svg($name, $class, $attributes).
 func (r *Icons) SVG(name, class string, attrs Attributes) (*SVG, error) {
 	if err := validateLookup(name); err != nil {
 		return nil, err
@@ -345,15 +369,23 @@ func (r *Icons) Notices() []Notice {
 }
 
 func (r *Icons) resolve(name string) (*IconSet, string) {
-	for i := len(name) - 2; i >= 0; i-- {
-		if name[i] == '-' {
-			if set := r.byPrefix[name[:i]]; set != nil {
-				return set, name[i+1:]
+	if r.maxPrefixLen > 0 {
+		limit := len(name) - 2
+		if r.maxPrefixLen < limit {
+			limit = r.maxPrefixLen
+		}
+		for i := limit; i >= 1; i-- {
+			if name[i] == '-' {
+				if set := r.byPrefix[name[:i]]; set != nil {
+					return set, name[i+1:]
+				}
 			}
 		}
 	}
-	if set := r.byPrefix[name]; set != nil {
-		return set, name
+	if name != "" {
+		if set := r.byPrefix[name]; set != nil {
+			return set, name
+		}
 	}
 	return r.defaultSet, name
 }
