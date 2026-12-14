@@ -1,15 +1,11 @@
 # goblade-icons
 
 <!-- kit:badges -->
-[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/goblade-icons/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/goblade-icons/actions/workflows/ci.yml) [![status: pre-release](https://img.shields.io/badge/status-pre--release-orange?style=flat)](#status-and-licence) [![docs](https://img.shields.io/badge/docs-guide-blue?style=flat&logo=readthedocs)](https://github.com/bowerbird-si/goblade-icons/blob/main/docs/index.md) [![PHP parity: partial](https://img.shields.io/badge/parity-partial%20%C2%B7%2014%20fixtures-yellow?style=flat&logo=php)](#php-parity) [![Go 1.27](https://img.shields.io/badge/Go-1.27-blue?style=flat&logo=go)](#compatibility) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/goblade-icons/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/goblade-icons/actions/workflows/ci.yml) [![status: alpha](https://img.shields.io/badge/status-alpha-orange?style=flat)](#status-and-licence) [![Go reference](https://img.shields.io/badge/pkg.go.dev-reference-blue?style=flat&logo=go)](https://pkg.go.dev/github.com/bowerbird-si/goblade-icons) [![docs](https://img.shields.io/badge/docs-guide-blue?style=flat&logo=readthedocs)](https://oss.bowerbird.si/goblade-icons/) [![PHP parity: core](https://img.shields.io/badge/parity-core%20%C2%B7%2014%20fixtures-green?style=flat&logo=php)](#php-parity) [![Go 1.27](https://img.shields.io/badge/Go-1.27-blue?style=flat&logo=go)](#compatibility) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](LICENSE)
 <!-- /kit:badges -->
 
-Go port of [`blade-ui-kit/blade-icons`](https://github.com/driesvints/blade-icons): render inline SVG icons in Go and goblade.
-
-It aims to produce the same output as the PHP package on Go, and is tested against fixtures
-that PHP itself generates.
-
-**Status:** in development, not released yet.
+Go port of `blade-ui-kit/blade-icons`. Render inline SVG icons in Go and Goblade with Blade Icons' class and attribute merge rules.
+Register your own SVGs or separate data packages, then reuse the registry to render icons in Go, Blade templates, or Laravel for Go.
 
 ## Quick start
 
@@ -18,7 +14,7 @@ go get github.com/bowerbird-si/goblade-icons
 ```
 
 ```go
-package gobladeicons_test
+package icons_test
 
 import (
 	"fmt"
@@ -26,14 +22,25 @@ import (
 	"github.com/bowerbird-si/goblade-icons"
 )
 
-// The quick start: the README shows this example, and CI runs it.
 func Example() {
-	fmt.Println(gobladeicons.Version != "")
-	// Output: true
+	set := icons.FromStatic("shapes", "shape", []icons.Entry{
+		{Name: "dot", SVG: `<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="4"/></svg>`},
+	})
+	reg, err := icons.NewBuilder().Set(set).Build()
+	if err != nil {
+		panic(err)
+	}
+	dot, err := reg.SVGWith("shape-dot", icons.NewAttributes().Size(16).Decorative())
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(dot)
+	// Output:
+	// <svg width="16" height="16" aria-hidden="true" viewBox="0 0 16 16"><circle cx="8" cy="8" r="4"/></svg>
 }
 ```
 
-The same code is in [`example_test.go`](example_test.go); CI compiles it, and runs it when it has an `// Output:` line.
+Run the example with `go test -run Example .`. See [Getting started](docs/getting-started.md) for a runnable program.
 
 ## PHP parity
 
@@ -42,48 +49,58 @@ Follows [blade-ui-kit/blade-icons](https://github.com/driesvints/blade-icons) 1.
 
 | Parity level | Abilities | Covered | Diverged | Planned | PHP fixtures | Last verified |
 | --- | --- | --- | --- | --- | --- | --- |
-| partial | 13 | 0 | 0 | 13 | 14 | 2026-12-14 |
+| core | 13 | 5 | 5 | 3 | 14 | 2026-12-14 |
 
 Every ability is listed in [`parity.toml`](https://github.com/bowerbird-si/goblade-icons/blob/main/parity.toml), with the tests that cover it or the reason it differs.
 <!-- /kit:parity -->
 
 ## Differences from PHP
 
-None yet. Every deliberate difference is listed here, with its reason.
+- The renderer validates icon names and fallback targets. The longest matching prefix wins, and prefix components use exact lookups.
+- Insertion follows SVG tag boundaries. Plain titles escape angle brackets, plain fluent values escape quotes, and attribute names beginning with `on` are rejected.
+- The same SVG value renders identically on every call. Deferred stack output is unsupported.
+- Use Go filesystem sources for application SVGs and the static set interface for generated data. The PHP cache, disk configuration and generator commands are outside this release.
 
 ## Installation and configuration
 
-See the [guide](https://github.com/bowerbird-si/goblade-icons/blob/main/docs/index.md).
+| Import | Adds |
+| --- | --- |
+| `github.com/bowerbird-si/goblade-icons` | Standard-library renderer and icon sets |
+| `github.com/bowerbird-si/goblade-icons/blade` | Helper, directive and components for Goblade 0.8 |
+| `github.com/bowerbird-si/goblade-icons/laravel` | Registry service, console commands and Blade configuration for Laravel for Go 0.3 |
+
+The [guide](docs/index.md) covers defaults, icon sources, templates, Laravel setup and the PHP migration.
 
 ## Compatibility
 
 <!-- kit:compatibility -->
 | Module | Framework | Lowest supported | Latest tested | Go |
 | --- | --- | --- | --- | --- |
-| `github.com/bowerbird-si/goblade-icons` | none | — | — | 1.27 |
+| `github.com/bowerbird-si/goblade-icons` | `go.laravel.com` v0.3.0 | v0.3.0 | v0.3.0 | 1.27 |
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-2 tests · 14 PHP fixtures (counted by `kit readme`)
+25 tests · 14 PHP fixtures · 2 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->
+## Related packages
+
+- [`oxblade-icons`](https://github.com/bowerbird-si/oxblade-icons) ([docs](https://oss.bowerbird.si/oxblade-icons/)): the Rust version of this package.
+- [`goblade`](https://github.com/bowerbird-si/goblade) ([docs](https://oss.bowerbird.si/goblade/)): blade template engine that hosts the icon extensions.
 <!-- /kit:related -->
 
 ## Contributing
 
-Issues and pull requests are welcome, of any size: bug reports, failing test cases, docs fixes, new
-features. Contributions written with AI coding agents are welcome too; please say what you checked. Run
-`scripts/kit ci` before opening a pull request, and see [CONTRIBUTING.md](CONTRIBUTING.md). If you aren't
-sure, open an issue first.
+Issues and pull requests of any size are welcome, including AI-assisted contributions. Please say what you checked. Run `scripts/kit ci` before opening a pull request. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Credits
 
-Based on [blade-ui-kit/blade-icons](https://github.com/driesvints/blade-icons). Its licence notice is in [NOTICE](NOTICE).
+Based on [blade-ui-kit/blade-icons](https://github.com/driesvints/blade-icons). See [NOTICE](NOTICE) for the upstream licence. The conformance suite uses PHP-rendered digests for [Blade Heroicons](https://github.com/driesvints/blade-heroicons) and [Blade Lucide Icons](https://github.com/mallardduck/blade-lucide-icons).
 
 ## Status and licence
 
-Maintenance status: active.
+Alpha. Maintenance is active. Community package, not affiliated with Laravel.
 
 <!-- kit:licence -->
 Licence: [MIT](LICENSE).

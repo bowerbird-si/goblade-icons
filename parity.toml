@@ -17,7 +17,7 @@ source = "github.com/bowerbird-si/oxblade-icons@5e3fc0857dbad374efce4c0f01c2ab57
 path = "testdata/conformance"
 
 [parity]
-level = "partial"
+level = "core"
 verified = 2026-12-14
 
 # The ability rows come from the owner: `scripts/kit parity sync` adds them as planned rows. Set each
@@ -26,49 +26,61 @@ verified = 2026-12-14
 [[ability]]
 id = "factory-svg"
 upstream = "Factory::svg and Svg::toHtml"
-status = "planned"
+status = "covered"
+tests = ["conformance_test.go::TestMatchesPinnedPHPFactory"]
 core = true
 
 [[ability]]
 id = "attribute-name-and-title-safety"
 upstream = "Factory and fluent attributes"
-status = "planned"
+status = "diverged"
+reason = "Plain titles and fluent values escape markup where needed. Trusted values preserve PHP output. Invalid and event-handler attribute names are rejected."
+tests = ["icons_test.go::TestTitlesAndFluentAttributeSafety", "icons_test.go::TestTrustedTitleReplacement"]
 core = true
 
 [[ability]]
 id = "insertion-boundaries"
 upstream = "SVG tag and title insertion"
-status = "planned"
+status = "diverged"
+reason = "Insertion observes SVG markup boundaries and excludes comments, CDATA and quoted attributes."
+tests = ["icons_test.go::TestInsertionBoundaries", "icons_test.go::TestRejectsMalformedSVG"]
 core = true
 
 [[ability]]
 id = "repeat-title"
 upstream = "Repeated Svg::toHtml on the same instance"
-status = "planned"
+status = "diverged"
+reason = "Rendering leaves the source unchanged, so repeated renders produce the same title output."
+tests = ["icons_test.go::TestTitlesAndFluentAttributeSafety"]
 core = true
 
 [[ability]]
 id = "packaged-sets"
 upstream = "Rendering PHP Blade Heroicons and Blade Lucide SVG data"
-status = "planned"
+status = "covered"
+tests = ["conformance_test.go::TestPackagedSetsMatchPHPDigests"]
 core = true
 
 [[ability]]
 id = "blade-extensions"
 upstream = "Blade svg() and @svg, icon and prefixed set components"
-status = "planned"
+status = "covered"
+tests = ["blade/blade_test.go::TestRendersHelperDirectiveAndComponents", "blade/blade_test.go::TestMissingPrefixComponentDoesNotUseFallback"]
 core = true
 
 [[ability]]
 id = "multi-part-prefix"
 upstream = "Factory::splitSetAndName"
-status = "planned"
+status = "diverged"
+reason = "The longest registered prefix wins in both Go and Blade, including when a set prefix contains a hyphen."
+tests = ["icons_test.go::TestLookupPrefixesAndFallbacks", "blade/blade_test.go::TestLongestRegisteredPrefix"]
 core = true
 
 [[ability]]
 id = "deferred-svg"
 upstream = "Svg deferred stack output"
 status = "planned"
+tests = ["icons_test.go::TestDeferredAttributes"]
 core = false
 
 [[ability]]
@@ -80,7 +92,8 @@ core = false
 [[ability]]
 id = "component-configuration"
 upstream = "Blade Icons component aliases and disabling set components"
-status = "planned"
+status = "covered"
+tests = ["blade/blade_test.go::TestComponentOptions"]
 core = false
 
 [[ability]]
@@ -92,11 +105,14 @@ core = false
 [[ability]]
 id = "factory-all"
 upstream = "Factory::all"
-status = "planned"
+status = "covered"
+tests = ["icons_test.go::TestEnumeratesRegisteredSets"]
 core = true
 
 [[ability]]
 id = "icon-generator"
 upstream = "bin/blade-icons-generate and IconGenerator::generate (config/generation.php)"
-status = "planned"
+status = "diverged"
+reason = "Generated sets are separate Go data packages loaded through a versioned static data interface. There is no runtime PHP generator."
+tests = ["icons_test.go::TestEnumeratesRegisteredSets"]
 core = false

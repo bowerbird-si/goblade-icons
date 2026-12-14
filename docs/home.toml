@@ -1,0 +1,51 @@
+tagline = "Inline SVG icons for Go and Goblade with Blade Icons' class and attribute rules."
+lead = "Build a registry from application-owned SVGs or generated data. Render from Go, Goblade templates or Laravel for Go. PHP-generated fixtures verify factory behavior and sample renders of Heroicons and Lucide."
+install = "go get github.com/bowerbird-si/goblade-icons"
+
+[[feature]]
+title = "Ordered attributes"
+text = "Apply global, set and call defaults in PHP order, with in-place replacement of named attributes."
+
+[[feature]]
+title = "Four Blade forms"
+text = "Render with the svg helper, directive, generic component or set prefix component."
+
+[[feature]]
+title = "Standalone Go renderer"
+text = "The root package uses the Go standard library. Separate adapters integrate with Goblade and Laravel."
+
+[[feature]]
+title = "Configurable icon sources"
+text = "Register static entries, generated data, callbacks or application-owned filesystems."
+
+[[feature]]
+title = "Validated fallbacks"
+text = "The registry checks per-set and global fallback targets during startup."
+
+[[example]]
+title = "Render a decorative icon"
+text = "Build the registry once and reuse it across renders."
+lang = "go"
+code = '''
+set := icons.FromStatic("demo", "demo", []icons.Entry{{Name: "dot", SVG: "<svg/>"}})
+reg, err := icons.NewBuilder().Set(set).Build()
+if err != nil {
+	panic(err)
+}
+dot, err := reg.SVGWith("demo-dot", icons.NewAttributes().Size(16).Decorative())
+if err != nil {
+	panic(err)
+}
+fmt.Println(dot)
+'''
+
+[[example]]
+title = "Render from Blade"
+text = "Register the extensions on the existing Goblade environment."
+lang = "blade"
+code = '''
+{{ svg('demo-dot', 'size-4') }}
+@svg('demo-dot', {'title': 'Status'})
+<x-icon name="demo-dot" class="size-4" />
+<x-demo-dot aria-hidden="true" />
+'''
