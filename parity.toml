@@ -1,0 +1,102 @@
+# The PHP parity contract for this port. Format: the kit's parity/README.md.
+# Validate with `scripts/kit parity validate`; the README's parity table is generated from it.
+schema = 1
+
+[upstream]
+package = "blade-ui-kit/blade-icons"
+version = "1.11.0"
+commit = "9a6e9f0cd96f482d01d4c5c32166119c59e514fc"     # the full commit SHA of that release
+license = "MIT"
+url = "https://github.com/driesvints/blade-icons"
+
+[fixtures]
+# The fixtures come from their owner, another port of the same package. `scripts/kit parity sync`
+# copies them into `path` and copies the owner's count here; the owner's ability ids are shared.
+count = 14
+source = "github.com/bowerbird-si/oxblade-icons@5e3fc0857dbad374efce4c0f01c2ab573c704385:conformance/fixtures"
+path = "testdata/conformance"
+
+[parity]
+level = "partial"
+verified = 2026-12-14
+
+# The ability rows come from the owner: `scripts/kit parity sync` adds them as planned rows. Set each
+# row's status and tests for this port; the ids stay the owner's.
+
+[[ability]]
+id = "factory-svg"
+upstream = "Factory::svg and Svg::toHtml"
+status = "planned"
+core = true
+
+[[ability]]
+id = "attribute-name-and-title-safety"
+upstream = "Factory and fluent attributes"
+status = "planned"
+core = true
+
+[[ability]]
+id = "insertion-boundaries"
+upstream = "SVG tag and title insertion"
+status = "planned"
+core = true
+
+[[ability]]
+id = "repeat-title"
+upstream = "Repeated Svg::toHtml on the same instance"
+status = "planned"
+core = true
+
+[[ability]]
+id = "packaged-sets"
+upstream = "Rendering PHP Blade Heroicons and Blade Lucide SVG data"
+status = "planned"
+core = true
+
+[[ability]]
+id = "blade-extensions"
+upstream = "Blade svg() and @svg, icon and prefixed set components"
+status = "planned"
+core = true
+
+[[ability]]
+id = "multi-part-prefix"
+upstream = "Factory::splitSetAndName"
+status = "planned"
+core = true
+
+[[ability]]
+id = "deferred-svg"
+upstream = "Svg deferred stack output"
+status = "planned"
+core = false
+
+[[ability]]
+id = "icon-cache"
+upstream = "icons:cache and icons:clear for PHP filesystem manifests"
+status = "planned"
+core = false
+
+[[ability]]
+id = "component-configuration"
+upstream = "Blade Icons component aliases and disabling set components"
+status = "planned"
+core = false
+
+[[ability]]
+id = "filesystem-disks"
+upstream = "Factory::add ordered filesystem paths and named Illuminate disks"
+status = "planned"
+core = false
+
+[[ability]]
+id = "factory-all"
+upstream = "Factory::all"
+status = "planned"
+core = true
+
+[[ability]]
+id = "icon-generator"
+upstream = "bin/blade-icons-generate and IconGenerator::generate (config/generation.php)"
+status = "planned"
+core = false
