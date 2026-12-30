@@ -66,8 +66,8 @@ Every ability is listed in [`parity.toml`](https://github.com/bowerbird-si/gobla
 | Import | Adds |
 | --- | --- |
 | `github.com/bowerbird-si/goblade-icons` | Standard-library renderer and icon sets |
-| `github.com/bowerbird-si/goblade-icons/blade` | Helper, directive and components for Goblade 0.9 |
-| `github.com/bowerbird-si/goblade-icons/laravel` | Registry service, console commands and Blade configuration for Laravel for Go 0.4 |
+| `github.com/bowerbird-si/goblade-icons/blade` | Helper, directive and components for Goblade 0.10 |
+| `github.com/bowerbird-si/goblade-icons/laravel` | Registry service, console commands and Blade configuration for Laravel for Go 0.7 |
 
 The [guide](docs/index.md) covers defaults, icon sources, templates, Laravel setup and the PHP migration.
 
